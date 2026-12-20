@@ -1,0 +1,41 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Znajdz najnowsze Yarn dla 1.21.11
+        id: yarn
+        run: |
+          V=$(curl -s https://maven.fabricmc.net/net/fabricmc/yarn/maven-metadata.xml \
+            | grep -o '<version>1\.21\.11+build\.[0-9]*</version>' \
+            | sed 's/<[^>]*>//g' | sort -t. -k5 -n | tail -1)
+          echo "Yarn: $V"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          if [ -n "${{ steps.yarn.outputs.v }}" ]; then
+            ./gradlew build --no-daemon -Pyarn_mappings=${{ steps.yarn.outputs.v }}
+          else
+            ./gradlew build --no-daemon
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klientmod-jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
