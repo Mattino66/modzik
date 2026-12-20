@@ -15,6 +15,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.4
+
       - name: Znajdz najnowsze Yarn dla 1.21.11
         id: yarn
         run: |
@@ -26,11 +30,10 @@ jobs:
 
       - name: Build
         run: |
-          chmod +x gradlew
           if [ -n "${{ steps.yarn.outputs.v }}" ]; then
-            ./gradlew build --no-daemon -Pyarn_mappings=${{ steps.yarn.outputs.v }}
+            gradle build --no-daemon -Pyarn_mappings=${{ steps.yarn.outputs.v }}
           else
-            ./gradlew build --no-daemon
+            gradle build --no-daemon
           fi
 
       - uses: actions/upload-artifact@v4
